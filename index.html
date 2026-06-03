@@ -8,10 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Barlow:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <style>
   :root{
     --topbar:#1f280f;--sidebar:#27311a;--content:#3b4a22;--verde:#4a5c2a;--verde-fundo:#3b4a22;--verde-escuro:#2c3719;--verde-noite:#1f2711;--verde-claro:#5c7035;
-    --gold:#c9a950;--gold-claro:#e6d18a;--creme:#f1ede1;--creme-suave:#bdb9a6;--linha:rgba(201,169,80,.22);--linha-fraca:rgba(241,237,225,.1);
+    --gold:#c9a950;--gold-claro:#e6d18a;--amber:#d08a45;--creme:#f1ede1;--creme-suave:#bdb9a6;--linha:rgba(201,169,80,.22);--linha-fraca:rgba(241,237,225,.1);
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%}
@@ -21,7 +22,7 @@
   .avatar img{width:100%;height:100%;object-fit:cover}
 
   /* ===== LOGIN ===== */
-  #loginView{display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(100% 80% at 50% 0%,var(--verde-claro) 0%,var(--verde) 36%,var(--verde-fundo) 70%,var(--verde-escuro) 100%)}
+  #loginView{align-items:center;justify-content:center;padding:24px;background:radial-gradient(100% 80% at 50% 0%,var(--verde-claro) 0%,var(--verde) 36%,var(--verde-fundo) 70%,var(--verde-escuro) 100%)}
   #loginView.on{display:flex}
   .frame-card{width:100%;max-width:430px;border:1px solid var(--linha);padding:clamp(32px,6vw,48px) clamp(26px,5vw,42px) clamp(24px,4vw,34px);text-align:center}
   .brandrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:clamp(24px,5vw,38px)}
@@ -63,10 +64,21 @@
   .tb-titles .l{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--creme-suave)}
   .tb-titles .t{font-family:'Playfair Display',serif;font-size:16px;line-height:1.1;margin-top:1px}.tb-titles .t b{color:var(--gold);font-weight:600}
   .tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .bellwrap{position:relative}
   .icobtn{position:relative;width:38px;height:38px;border:none;background:none;cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--creme-suave);transition:.2s}
   .icobtn:hover{background:rgba(201,169,80,.12);color:var(--gold)}
   .icobtn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
-  .icobtn .dot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--gold);border:1.5px solid var(--topbar)}
+  .icobtn .dot{position:absolute;top:3px;right:3px;min-width:16px;height:16px;border-radius:9px;background:var(--amber);color:#241;font-family:'DM Mono';font-size:9.5px;display:none;align-items:center;justify-content:center;padding:0 4px;font-weight:500;border:1.5px solid var(--topbar)}
+  .bell-panel{display:none;position:absolute;right:0;top:46px;width:290px;background:var(--sidebar);border:1px solid var(--linha);border-radius:10px;box-shadow:0 22px 54px -22px rgba(0,0,0,.65);overflow:hidden;z-index:70}
+  .bell-panel.open{display:block}
+  .bell-head{font-family:'DM Mono';font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--creme-suave);padding:14px 16px 8px}
+  .bell-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--linha-fraca);color:var(--creme);font-family:'Barlow';font-size:13.5px;padding:13px 16px;cursor:pointer;transition:.18s}
+  .bell-item:hover{background:rgba(201,169,80,.1)}
+  .bell-item .bd{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+  .bell-item.urg .bd{background:var(--amber);box-shadow:0 0 0 3px rgba(208,138,69,.18)}
+  .bell-item .bt{flex:1;line-height:1.35}
+  .bell-item .bc{color:var(--gold);font-family:'DM Mono';font-size:13px}
+  .bell-empty{padding:16px;color:var(--creme-suave);font-size:13px;font-weight:300}
   .tb-user{display:flex;align-items:center;gap:9px;padding:4px 12px 4px 5px;border:1px solid var(--linha-fraca);border-radius:30px}
   .tb-user .avatar{width:30px;height:30px;font-size:13px}
   .tb-user .nm{font-size:13px;font-weight:500}.tb-user .cr{color:var(--gold);font-family:'DM Mono';font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}
@@ -83,14 +95,18 @@
   .nav-item.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--gold)}
   .nav-item svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.5;flex:none;color:var(--gold)}
   .nav-item .lbl{flex:1;white-space:nowrap}
-  .nav-item .tag{font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--creme-suave);border:1px solid var(--linha-fraca);padding:1px 6px;border-radius:3px}
+  .nav-item .navbadge{display:none;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--amber);color:#241;font-family:'DM Mono';font-size:10px;font-weight:500;margin-left:auto}
+  .nav-item .tag{font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--creme-suave);border:1px solid var(--linha-fraca);padding:1px 6px;border-radius:3px;margin-left:auto}
   .nav-item.lock{opacity:.5;cursor:default}.nav-item.lock:hover{background:none;color:var(--creme-suave)}
   .nav-item.hidden{display:none}
 
   .stage{flex:1;min-width:0;position:relative;background:var(--content)}
   .frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
   .frame.show{display:block}
-  .stage-empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:30px;color:var(--creme-suave)}
+  .stage-loader{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--content);z-index:10}
+  .stage-loader .ring{width:40px;height:40px;border-radius:50%;border:3px solid rgba(201,169,80,.22);border-top-color:var(--gold);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .stage-empty{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;padding:30px;color:var(--creme-suave);z-index:6}
   .stage-empty.show{display:flex}
   .stage-empty h3{font-family:'Playfair Display',serif;font-weight:600;font-size:24px;color:var(--creme)}
 
@@ -100,9 +116,6 @@
     .shell.nav-hidden .sidebar{width:248px;transform:translateX(-100%)}
     .shell:not(.nav-hidden) .scrim{display:block;position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:35}
   }
-  .pill{position:fixed;right:14px;bottom:14px;z-index:80;display:flex;gap:6px;align-items:center;background:rgba(31,39,17,.94);border:1px solid var(--linha);border-radius:40px;padding:6px 6px 6px 12px}
-  .pill span{font-family:'DM Mono';font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--creme-suave)}
-  .pill button{background:none;border:none;color:var(--creme-suave);font-family:'DM Mono';font-size:10px;padding:5px 10px;border-radius:30px;cursor:pointer}.pill button.on{background:var(--gold);color:var(--verde-escuro)}
 </style>
 </head>
 <body>
@@ -135,7 +148,10 @@
       <button class="burger" onclick="toggleNav()" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <div class="tb-brand"><div class="tb-emblem"><b>L</b></div><div class="tb-titles"><div class="l">Loretto Scarpa</div><div class="t" id="tbTitle"><b>Metas</b></div></div></div>
       <div class="tb-right">
-        <button class="icobtn" title="Avisos" onclick="alert('Os avisos automáticos entram aqui na próxima etapa.')"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot"></span></button>
+        <div class="bellwrap">
+          <button class="icobtn" id="bellBtn" title="Avisos" onclick="toggleBell(event)"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot" id="bellDot"></span></button>
+          <div class="bell-panel" id="bellPanel"><div class="bell-head">Avisos</div><div id="bellList"></div></div>
+        </div>
         <div class="tb-user"><div class="avatar" id="uAv"></div><span class="nm" id="uNome"></span><span class="cr" id="uPapel"></span></div>
         <button class="icobtn" title="Sair" onclick="sair()"><svg viewBox="0 0 24 24"><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
       </div>
@@ -144,18 +160,17 @@
       <div class="scrim" onclick="toggleNav()"></div>
       <aside class="sidebar"><div class="side-inner">
         <div class="nav-sec">Painéis</div>
-        <button class="nav-item" data-p="metas" onclick="abrir('metas')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg><span class="lbl">Metas</span></button>
-        <button class="nav-item" data-p="entregas" onclick="abrir('entregas')"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/></svg><span class="lbl">Entregas</span></button>
+        <button class="nav-item" data-p="metas" onclick="abrir('metas')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg><span class="lbl">Metas</span><span class="navbadge" data-badge="metas"></span></button>
+        <button class="nav-item" data-p="entregas" onclick="abrir('entregas')"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7z"/><path d="M3 7l9 4 9-4"/><path d="M12 11v10"/></svg><span class="lbl">Entregas</span><span class="navbadge" data-badge="entregas"></span></button>
         <button class="nav-item lock" data-p="encomendas"><svg viewBox="0 0 24 24"><path d="M6 4h12l1 4H5l1-4z"/><path d="M5 8h14v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8z"/><path d="M9 12h6"/></svg><span class="lbl">Encomendas</span><span class="tag">Em breve</span></button>
       </div></aside>
       <main class="stage" id="stage">
+        <div class="stage-loader" id="stageLoader"><div class="ring"></div></div>
         <div class="stage-empty" id="stageEmpty"><h3 id="seTitle">Encomendas</h3><p>Esse painel entra assim que estiver no ar.</p></div>
       </main>
     </div>
   </div>
 </section>
-
-<div class="pill"><span>Ver como</span><button id="bV" class="on" onclick="verComo('jhenniferlorettoscarpa@gmail.com')">Vendedora</button><button id="bG" onclick="verComo('lorettoscarpa@gmail.com')">Gestor</button></div>
 
 <script>
   const firebaseConfig={apiKey:"AIzaSyCogQoTSULCdC1JhTb0IUilWAIA1itBJ8U",authDomain:"loretto-scarpa-l-icr.firebaseapp.com",projectId:"loretto-scarpa-l-icr",storageBucket:"loretto-scarpa-l-icr.firebasestorage.app",messagingSenderId:"428188657366",appId:"1:428188657366:web:258f42f2c0a3813d83cb77"};
@@ -175,8 +190,8 @@
   const DEFAULT_TAB={vendedora:'metas',operacao:'entregas',gestor:'metas'};
   const LS_KEY='ls_central_contas';
 
-  let auth=null,FB_OK=false;
-  try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);FB_OK=true;}
+  let auth=null,db=null,FB_OK=false;
+  try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);try{db=firebase.firestore();}catch(_){}FB_OK=true;}
   catch(e){console.warn(e);document.getElementById('avisoFB').style.display='block';}
 
   const $=id=>document.getElementById(id);
@@ -185,9 +200,13 @@
   const fotoDe=n=>FOTOS_DATA[n]||null;
   const avHTML=n=>{const f=fotoDe(n);return f?`<img src="${f}" alt="">`:`<span>${(n||'?')[0]}</span>`;};
   const saud=c=>c.fem?'Bem-vinda':'Bem-vindo';
+  const slug=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
   const savedList=()=>{try{return JSON.parse(localStorage.getItem(LS_KEY)||'[]')}catch(_){return[]}};
   const saveFace=e=>{const l=savedList().filter(x=>x!==e);l.unshift(e);localStorage.setItem(LS_KEY,JSON.stringify(l.slice(0,6)));};
+  function dateKey(d){d=d||new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+  const todayKey=()=>dateKey(new Date());
 
+  /* ---- LOGIN ---- */
   let emailRecon=null;
   function renderSaved(){const l=savedList().filter(e=>contaDe(e));$('saved').innerHTML=l.map(e=>{const c=contaDe(e);return `<button class="face" onclick="reconhecer('${e}')"><span class="avatar">${avHTML(c.nome)}</span><span class="fn">${c.nome}</span></button>`;}).join('');}
   function checarEmail(){if(contaDe($('email').value))reconhecer($('email').value);}
@@ -196,40 +215,78 @@
   async function entrar(){const email=emailRecon||norm($('email').value);const c=contaDe(email);if(!c){$('erro').textContent='E-mail não reconhecido.';return;}const senha=$('senha').value;if(!senha){$('erro').textContent='Digite sua senha.';return;}if(!FB_OK){$('erro').textContent='Sem conexão com o Firebase na pré-visualização.';return;}$('btn').disabled=true;$('btn').textContent='Entrando...';$('erro').textContent='';try{await auth.signInWithEmailAndPassword(email,senha);saveFace(email);}catch(e){const m={'auth/invalid-credential':'Senha incorreta.','auth/wrong-password':'Senha incorreta.','auth/too-many-requests':'Muitas tentativas.'};$('erro').textContent=m[e.code]||'Não consegui entrar.';}$('btn').disabled=false;$('btn').textContent='Entrar';}
   async function esqueci(){const email=emailRecon||norm($('email').value);if(!contaDe(email)){$('erro').textContent='Digite seu e-mail primeiro.';return;}if(!FB_OK)return;try{await auth.sendPasswordResetEmail(email);$('erro').style.color='#a9d08a';$('erro').textContent='Link de redefinição enviado.';}catch(e){$('erro').textContent='Não consegui enviar o link.';}}
 
+  /* ---- SHELL ---- */
   let papelAtual='vendedora', tab='metas', contaAtual=null;
-  const frames={};
+  const frames={}, frameLoaded={};
   function toggleNav(){$('shell').classList.toggle('nav-hidden');}
+  function showLoader(s){$('stageLoader').style.display=s?'flex':'none';}
   function aplicarPapel(c){
     contaAtual=c; papelAtual=c.papel;
     $('uAv').innerHTML=avHTML(c.nome);$('uNome').textContent=c.nome;$('uPapel').textContent=PAPEL_LABEL[c.papel];
     const vis=VIS[c.papel]||['metas','entregas','encomendas'];
     document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('hidden',!vis.includes(b.dataset.p)));
+    ligarAvisos(c);
     abrir(DEFAULT_TAB[c.papel]||vis[0]);
   }
   function ensureFrame(p){
     if(frames[p]||!PANEL_URL[p])return frames[p];
-    const f=document.createElement('iframe');f.className='frame';f.src=PANEL_URL[p];f.setAttribute('title',p);
-    $('stage').appendChild(f);frames[p]=f;return f;
+    const f=document.createElement('iframe');f.className='frame';f.setAttribute('title',p);
+    f.addEventListener('load',()=>{frameLoaded[p]=true;if(tab===p)showLoader(false);});
+    f.src=PANEL_URL[p];$('stage').appendChild(f);frames[p]=f;return f;
   }
   function abrir(p){
-    if(!PANEL_URL[p]){
-      tab=p;document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
-      Object.values(frames).forEach(f=>f.classList.remove('show'));
-      $('seTitle').textContent='Encomendas';$('stageEmpty').classList.add('show');$('tbTitle').innerHTML='<b>Encomendas</b>';return;
-    }
-    tab=p;
     document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
-    $('stageEmpty').classList.remove('show');
+    if(!PANEL_URL[p]){tab=p;Object.values(frames).forEach(f=>f.classList.remove('show'));showLoader(false);$('seTitle').textContent='Encomendas';$('stageEmpty').classList.add('show');$('tbTitle').innerHTML='<b>Encomendas</b>';return;}
+    tab=p;$('stageEmpty').classList.remove('show');
     ensureFrame(p);
     Object.entries(frames).forEach(([k,f])=>f.classList.toggle('show',k===p));
-    const tit={metas:'Metas',entregas:'Entregas'}[p]||p;
-    $('tbTitle').innerHTML='<b>'+tit+'</b>';
+    showLoader(!frameLoaded[p]);
+    $('tbTitle').innerHTML='<b>'+({metas:'Metas',entregas:'Entregas'}[p]||p)+'</b>';
     if(window.innerWidth<=820)$('shell').classList.add('nav-hidden');
   }
   function mostrarShell(c){$('loginView').classList.remove('on');$('shellView').classList.add('on');aplicarPapel(c);}
-  function mostrarLogin(){$('shellView').classList.remove('on');$('loginView').classList.add('on');resetLogin();renderSaved();}
+  function mostrarLogin(){desligarAvisos();$('shellView').classList.remove('on');$('loginView').classList.add('on');resetLogin();renderSaved();}
   async function sair(){if(FB_OK){await auth.signOut();}else{mostrarLogin();}}
-  function verComo(email){const c=contaDe(email);if(!c)return;$('bV').classList.toggle('on',c.papel==='vendedora');$('bG').classList.toggle('on',c.papel==='gestor');if($('shellView').classList.contains('on'))aplicarPapel(c);}
+
+  /* ---- AVISOS (notificações reais) ---- */
+  let avisos=[], unsubEnt=null, _ent=null, _metasPend=false;
+  function matchVend(ev,nome){const a=slug(ev),b=slug(nome);return a&&b&&a.slice(0,4)===b.slice(0,4);}
+  function dataDeEntrega(e){return e.dataEntrega||dateKey(new Date(e.criadoEm||Date.now()));}
+  function setBadge(p,n){document.querySelectorAll('.nav-item[data-p="'+p+'"] .navbadge').forEach(b=>{b.textContent=n>0?n:'';b.style.display=n>0?'inline-flex':'none';});}
+  function renderAvisos(){
+    const dot=$('bellDot');const n=avisos.length;dot.style.display=n?'flex':'none';dot.textContent=n||'';
+    const list=$('bellList');
+    list.innerHTML = n ? avisos.map(a=>`<button class="bell-item ${a.urg?'urg':''}" onclick="irAviso('${a.painel}')"><span class="bd"></span><span class="bt">${a.txt}</span><span class="bc">→</span></button>`).join('') : '<div class="bell-empty">Sem avisos por enquanto.</div>';
+  }
+  function recompute(){
+    avisos=[];
+    if(_ent&&_ent.pend>0){avisos.push({painel:'entregas',urg:_ent.atras>0,txt:`${_ent.pend} entrega${_ent.pend>1?'s':''} aguardando${_ent.atras>0?` · ${_ent.atras} atrasada${_ent.atras>1?'s':''}`:''}`});}
+    setBadge('entregas',_ent?_ent.pend:0);
+    if(_metasPend){avisos.push({painel:'metas',urg:false,txt:'Lançar as vendas de hoje'});}
+    renderAvisos();
+  }
+  function ligarAvisos(c){
+    desligarAvisos();
+    if(!db)return;
+    const vend=c.papel==='vendedora'?c.nome:null;
+    try{
+      unsubEnt=db.collection('entregas').where('status','==','aguardando').onSnapshot(snap=>{
+        let pend=0,atras=0;const hoje=todayKey();
+        snap.forEach(doc=>{const e=doc.data();if(vend&&!matchVend(e.vendedora,vend))return;pend++;if(dataDeEntrega(e)<hoje)atras++;});
+        _ent={pend,atras};recompute();
+      },err=>console.warn('avisos entregas',err));
+    }catch(e){console.warn(e);}
+    if(c.papel==='vendedora'){
+      const n=new Date();const key=`${c.nome}_${n.getFullYear()}_${String(n.getMonth()+1).padStart(2,'0')}`;
+      db.collection('ls_historico').doc(key).get().then(doc=>{
+        const regs=doc.exists?(doc.data().registros||[]):[];_metasPend=!regs.some(r=>r.data===todayKey());recompute();
+      }).catch(e=>console.warn('avisos metas',e));
+    }
+  }
+  function desligarAvisos(){if(unsubEnt){try{unsubEnt();}catch(_){}unsubEnt=null;}_ent=null;_metasPend=false;avisos=[];setBadge('entregas',0);}
+  function toggleBell(ev){ev&&ev.stopPropagation();$('bellPanel').classList.toggle('open');}
+  function irAviso(p){$('bellPanel').classList.remove('open');abrir(p);}
+  document.addEventListener('click',e=>{const p=$('bellPanel'),b=$('bellBtn');if(p&&p.classList.contains('open')&&!p.contains(e.target)&&!b.contains(e.target))p.classList.remove('open');});
 
   if(FB_OK){auth.onAuthStateChanged(u=>{const c=u&&contaDe(u.email);if(c){mostrarShell(c);}else{mostrarLogin();}});}
   else{renderSaved();}
