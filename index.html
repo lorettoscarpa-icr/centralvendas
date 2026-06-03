@@ -226,7 +226,9 @@
     const vis=VIS[c.papel]||['metas','entregas','encomendas'];
     document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('hidden',!vis.includes(b.dataset.p)));
     ligarAvisos(c);
-    abrir(DEFAULT_TAB[c.papel]||vis[0]);
+    let ini=DEFAULT_TAB[c.papel]||vis[0];
+    try{const s=localStorage.getItem('ls_ultimo_painel');if(s&&vis.includes(s))ini=s;}catch(_){}
+    abrir(ini);
   }
   function ensureFrame(p){
     if(frames[p]||!PANEL_URL[p])return frames[p];
@@ -235,6 +237,7 @@
     f.src=PANEL_URL[p];$('stage').appendChild(f);frames[p]=f;return f;
   }
   function abrir(p){
+    try{localStorage.setItem('ls_ultimo_painel',p);}catch(_){}
     document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.p===p));
     if(!PANEL_URL[p]){tab=p;Object.values(frames).forEach(f=>f.classList.remove('show'));showLoader(false);$('seTitle').textContent='Encomendas';$('stageEmpty').classList.add('show');$('tbTitle').innerHTML='<b>Encomendas</b>';return;}
     tab=p;$('stageEmpty').classList.remove('show');
